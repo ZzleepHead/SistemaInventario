@@ -256,6 +256,17 @@
                                            title="Ver detalle">
                                             <i class="bi bi-eye"></i>
                                         </a>
+                                        @if (recepcion.Estado == "REGISTRADA")
+                                        {
+                                            <form asp-action="Anular" method="post" class="d-inline"
+                                                  onsubmit="return confirm('¿Está seguro de anular esta recepción? Se revertirá su efecto en el inventario.');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@recepcion.IdRecepcion" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Anular recepción">
+                                                    <i class="bi bi-x-circle"></i>
+                                                </button>
+                                            </form>
+                                        }
                                     </td>
                                 </tr>
                             }
