@@ -1,0 +1,142 @@
+@model SistemaInventario.Web.Models.OrdenCompra
+
+@{
+    ViewData["Title"] = "Nueva Orden de Compra";
+    var proveedores = ViewBag.Proveedores as List<SistemaInventario.Web.Models.Proveedor>;
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Nueva Orden de Compra</h3>
+            <p class="text-muted mb-0">
+                Registra una nueva orden de compra a un proveedor.
+            </p>
+        </div>
+
+        <a asp-controller="Home" asp-action="Index"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle me-2"></i>
+            @TempData["Mensaje"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-semibold">
+                <i class="bi bi-cart-plus me-2"></i>
+                Datos de la orden
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <form asp-action="Crear" method="post">
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger"></div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label asp-for="IdProveedor"
+                               class="form-label fw-semibold">
+                            Proveedor <span class="text-danger">*</span>
+                        </label>
+
+                        <select asp-for="IdProveedor"
+                                class="form-select">
+                            <option value="">Seleccione un proveedor</option>
+
+                            @if (proveedores != null)
+                            {
+                                foreach (var proveedor in proveedores)
+                                {
+                                    <option value="@proveedor.IdProveedor">
+                                        @proveedor.CodigoProveedor -
+                                        @proveedor.RazonSocial
+                                    </option>
+                                }
+                            }
+                        </select>
+
+                        <span asp-validation-for="IdProveedor"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="FechaOrden"
+                               class="form-label fw-semibold">
+                            Fecha de orden <span class="text-danger">*</span>
+                        </label>
+
+                        <input asp-for="FechaOrden"
+                               type="date"
+                               class="form-control" />
+
+                        <span asp-validation-for="FechaOrden"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="FechaEntregaEstimada"
+                               class="form-label fw-semibold">
+                            Fecha entrega estimada
+                        </label>
+
+                        <input asp-for="FechaEntregaEstimada"
+                               type="date"
+                               class="form-control" />
+
+                        <span asp-validation-for="FechaEntregaEstimada"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Observacion"
+                               class="form-label fw-semibold">
+                            Observaciones
+                        </label>
+
+                        <textarea asp-for="Observacion"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="300"
+                                  placeholder="Ingrese alguna observación (opcional)"></textarea>
+
+                        <span asp-validation-for="Observacion"
+                              class="text-danger small"></span>
+                    </div>
+
+                </div>
+
+                <hr class="my-4" />
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-controller="Home" asp-action="Index"
+                       class="btn btn-light border">
+                        Cancelar
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>
+                        Registrar orden
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

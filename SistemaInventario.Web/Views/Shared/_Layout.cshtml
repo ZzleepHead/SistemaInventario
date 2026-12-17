@@ -1,0 +1,188 @@
+@functions {
+    private string CurrentController => ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    private bool MaestrosActive => new[] { "Articulo", "Categoria", "Subcategoria", "UnidadMedida", "Proveedor" }.Contains(CurrentController);
+    private bool IngresosActive => new[] { "OrdenCompra", "Recepcion" }.Contains(CurrentController);
+    private bool ConsultasActive => CurrentController == "Inventario";
+}
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Sistema Inventario</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+            <div class="brand-mark"><i class="bi bi-box-seam-fill"></i></div>
+            <div class="brand-name">SISTEMA<span>INVENTARIO</span></div>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-avatar"><i class="bi bi-person-fill"></i></div>
+            <strong>ADMINISTRADOR</strong>
+        </div>
+
+        <nav class="sidebar-menu">
+
+            <a asp-controller="Home" asp-action="Index"
+               class="menu-link @(CurrentController == "Home" ? "active" : "")">
+                <span class="menu-icon"><i class="bi bi-house-door-fill"></i></span>
+                <span class="menu-text">INICIO</span>
+            </a>
+
+            <!-- MAESTROS -->
+            <a class="menu-link @(MaestrosActive ? "active" : "")" data-bs-toggle="collapse"
+               href="#menuMaestros" role="button" aria-expanded="@(MaestrosActive.ToString().ToLower())">
+                <span class="menu-icon"><i class="bi bi-grid-1x2-fill"></i></span>
+                <span class="menu-text">MAESTROS</span>
+                <span class="menu-arrow">‹</span>
+            </a>
+
+            <div class="collapse submenu @(MaestrosActive ? "show" : "")" id="menuMaestros">
+
+                <a class="@(CurrentController == "Articulo" ? "active" : "")" asp-controller="Articulo" asp-action="Index">
+                    Artículos
+                </a>
+
+                <a class="@(CurrentController == "Categoria" ? "active" : "")" asp-controller="Categoria" asp-action="Index">
+                    Categorías
+                </a>
+
+                <a class="@(CurrentController == "Subcategoria" ? "active" : "")" asp-controller="Subcategoria" asp-action="Index">
+                    Subcategorías
+                </a>
+
+                <a class="@(CurrentController == "UnidadMedida" ? "active" : "")" asp-controller="UnidadMedida" asp-action="Index">
+                    Unidades de medida
+                </a>
+
+                <a class="@(CurrentController == "Proveedor" ? "active" : "")" asp-controller="Proveedor" asp-action="Index">
+                    Proveedores
+                </a>
+
+            </div>
+
+
+
+            <!-- INGRESOS -->
+            <a class="menu-link @(IngresosActive ? "active" : "")"
+               data-bs-toggle="collapse"
+               href="#menuIngresos"
+               role="button"
+               aria-expanded="@(IngresosActive.ToString().ToLower())"
+               aria-controls="menuIngresos">
+
+                <span class="menu-icon">
+                    <i class="bi bi-box-arrow-in-down"></i>
+                </span>
+
+                <span class="menu-text">INGRESOS</span>
+
+                <span class="menu-arrow">‹</span>
+            </a>
+
+            <div class="collapse submenu @(IngresosActive ? "show" : "")" id="menuIngresos">
+
+                <a class="@(CurrentController == "OrdenCompra" ? "active" : "")" asp-controller="OrdenCompra" asp-action="Index">
+                   
+                    Órdenes de compra
+                </a>
+
+                <a class="@(CurrentController == "Recepcion" ? "active" : "")" asp-controller="Recepcion" asp-action="Index">
+                    Recepción de mercadería
+                </a>
+
+            </div>
+
+
+            
+
+            <!-- CONSULTAS -->
+            <a class="menu-link @(ConsultasActive ? "active" : "")" data-bs-toggle="collapse"
+               href="#menuConsultas" role="button" aria-expanded="@(ConsultasActive.ToString().ToLower())">
+                <span class="menu-icon"><i class="bi bi-clipboard-data-fill"></i></span>
+                <span class="menu-text">CONSULTAS</span>
+                <span class="menu-arrow">‹</span>
+            </a>
+
+            <div class="collapse submenu @(ConsultasActive ? "show" : "")" id="menuConsultas">
+                <a class="@(CurrentController == "Inventario" ? "active" : "")" asp-controller="Inventario"
+                   asp-action="Index">
+                    Inventario (saldos)
+                </a>
+
+               
+            </div>
+
+        </nav>
+    </aside>
+
+    <!-- BARRA SUPERIOR -->
+    <header class="topbar">
+        <div class="topbar-start">
+            <button type="button" id="btnSidebar" title="Contraer menú" aria-label="Contraer menú">
+                <i class="bi bi-list"></i>
+            </button>
+            <span class="topbar-section">@ViewData["Title"]</span>
+        </div>
+
+        <div class="dropdown">
+            <button class="top-user dropdown-toggle"
+                    type="button"
+                    id="menuUsuario"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                <i class="bi bi-person-circle me-2"></i>ADMINISTRADOR
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end"
+                aria-labelledby="menuUsuario">
+
+                <li>
+                    <form asp-controller="Login"
+                          asp-action="CerrarSesion"
+                          method="post">
+                        @Html.AntiForgeryToken()
+
+                        <button type="submit" class="dropdown-item">
+                            <i class="bi bi-box-arrow-right me-2"></i>
+                            Cerrar sesión
+                        </button>
+                    </form>
+                </li>
+
+            </ul>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+        @RenderBody()
+        <footer class="app-footer">Sistema Inventario <span>·</span> Gestión y control de almacén</footer>
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        document.getElementById("btnSidebar").addEventListener("click", function () {
+            document.body.classList.toggle("sidebar-collapsed");
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

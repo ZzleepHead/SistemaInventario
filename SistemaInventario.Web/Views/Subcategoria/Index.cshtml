@@ -1,0 +1,241 @@
+@model IEnumerable<SistemaInventario.Web.Models.Subcategoria>
+
+@{
+    ViewData["Title"] = "Subcategorías";
+}
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-@TempData["TipoMensaje"] alert-dismissible fade show"
+         role="alert">
+        @TempData["Mensaje"]
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert">
+        </button>
+    </div>
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Gestión de Subcategorías</h3>
+            <p class="text-muted mb-0">
+                Administración de subcategorías del inventario.
+            </p>
+        </div>
+
+        <a asp-controller="Subcategoria"
+           asp-action="Crear"
+           class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>
+            Nueva Subcategoría
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <input type="text"
+                           id="buscarSubcategoria"
+                           class="form-control"
+                           placeholder="Buscar por nombre o categoría..." />
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle"
+                       id="tablaSubcategorias">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Categoría</th>
+                            <th>Subcategoría</th>
+                            <th>Descripción</th>
+                            <th>Estado</th>
+                            <th>Fecha de registro</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.IdSubcategoria</td>
+                                <td>@item.NombreCategoria</td>
+                                <td class="fw-semibold">@item.Nombre</td>
+                                <td>@item.Descripcion</td>
+
+                                <td>
+                                    @if (item.Estado)
+                                    {
+                                        <span class="badge bg-success">Activo</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Inactivo</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @item.FechaRegistro.ToString("dd/MM/yyyy")
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-2">
+
+                                        <a asp-action="Editar"
+                                           asp-route-id="@item.IdSubcategoria"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+
+                                        <button type="button"
+                                                class="btn btn-sm @(item.Estado ? "btn-outline-danger" : "btn-outline-success")"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalCambiarEstado"
+                                                data-id="@item.IdSubcategoria"
+                                                data-nombre="@item.Nombre"
+                                                data-estado="@item.Estado"
+                                                title="@(item.Estado ? "Desactivar" : "Activar")">
+
+                                            <i class="bi @(item.Estado ? "bi-toggle-on" : "bi-toggle-off")"></i>
+
+                                        </button>
+
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="modalCambiarEstado" tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content border-0 shadow">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="tituloModalEstado">
+                    Confirmar operación
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body text-center p-4">
+
+                <div class="mb-3">
+                    <i id="iconoModalEstado"
+                       class="bi bi-question-circle text-primary"
+                       style="font-size: 3.5rem;">
+                    </i>
+                </div>
+
+                <h5 class="fw-semibold" id="mensajeModalEstado">
+                    ¿Desea realizar esta operación?
+                </h5>
+
+                <p class="text-muted mb-0" id="nombreModalEstado"></p>
+
+            </div>
+
+            <div class="modal-footer justify-content-center">
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <form asp-action="CambiarEstado" method="post">
+
+                    <input type="hidden" name="id" id="idSubcategoriaEstado" />
+                    <input type="hidden" name="estado" id="estadoSubcategoria" />
+
+                    <button type="submit"
+                            class="btn btn-primary"
+                            id="btnConfirmarEstado">
+                        Confirmar
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        document.getElementById("buscarSubcategoria")
+            .addEventListener("keyup", function () {
+
+                let filtro = this.value.toLowerCase();
+
+                document.querySelectorAll("#tablaSubcategorias tbody tr")
+                    .forEach(function (fila) {
+
+                        let texto = fila.textContent.toLowerCase();
+
+                        fila.style.display =
+                            texto.includes(filtro) ? "" : "none";
+                    });
+            });
+
+                    const modalEstado = document.getElementById('modalCambiarEstado');
+
+        modalEstado.addEventListener('show.bs.modal', function (event) {
+
+            const boton = event.relatedTarget;
+
+            const id = boton.getAttribute('data-id');
+            const nombre = boton.getAttribute('data-nombre');
+            const estadoActual = boton.getAttribute('data-estado') === 'True';
+
+            const nuevoEstado = !estadoActual;
+
+            document.getElementById('idSubcategoriaEstado').value = id;
+            document.getElementById('estadoSubcategoria').value = nuevoEstado;
+
+            document.getElementById('tituloModalEstado').textContent =
+                nuevoEstado ? 'Confirmar activación' : 'Confirmar desactivación';
+
+            document.getElementById('mensajeModalEstado').textContent =
+                nuevoEstado
+                    ? '¿Está seguro de activar esta subcategoría?'
+                    : '¿Está seguro de desactivar esta subcategoría?';
+
+            document.getElementById('nombreModalEstado').textContent = nombre;
+
+            document.getElementById('iconoModalEstado').className =
+                nuevoEstado
+                    ? 'bi bi-check-circle text-success'
+                    : 'bi bi-exclamation-triangle text-warning';
+
+            document.getElementById('btnConfirmarEstado').textContent =
+                nuevoEstado ? 'Sí, activar' : 'Sí, desactivar';
+
+            document.getElementById('btnConfirmarEstado').className =
+                nuevoEstado ? 'btn btn-success' : 'btn btn-danger';
+        });
+    </script>
+
+}

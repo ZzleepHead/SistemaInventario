@@ -1,0 +1,281 @@
+@model SistemaInventario.Web.Models.OrdenCompraPaginado
+
+@{
+    ViewData["Title"] = "Órdenes de Compra";
+    var filtro = ViewBag.Filtro as SistemaInventario.Web.Models.OrdenCompraFiltro;
+    var proveedores = ViewBag.Proveedores as List<SistemaInventario.Web.Models.Proveedor>;
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Órdenes de Compra</h3>
+            <p class="text-muted mb-0">
+                Administración y seguimiento de órdenes de compra.
+            </p>
+        </div>
+
+        <a asp-action="Crear" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>
+            Nueva orden
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Mensaje"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- FILTROS -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-semibold">
+                <i class="bi bi-funnel me-2"></i>
+                Filtros de búsqueda
+            </h5>
+        </div>
+
+        <div class="card-body">
+            <form asp-action="Index" method="get">
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">N.º de orden</label>
+                        <input type="text" name="NumeroOrden"
+                               value="@filtro?.NumeroOrden"
+                               class="form-control"
+                               placeholder="Ej. OC000004" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Proveedor</label>
+                        <select name="IdProveedor" class="form-select">
+                            <option value="">Todos los proveedores</option>
+                            @if (proveedores != null)
+                            {
+                                foreach (var proveedor in proveedores)
+                                {
+                                    <option value="@proveedor.IdProveedor"
+                                            selected="@(filtro?.IdProveedor == proveedor.IdProveedor)">
+                                        @proveedor.RazonSocial
+                                    </option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">Estado</label>
+                        <select name="Estado" class="form-select">
+                            <option value="">Todos</option>
+                            @foreach (var estado in new[] {
+                                                        "PENDIENTE", "PARCIAL", "RECIBIDA", "ANULADA"
+                                                        })
+                            {
+                                <option value="@estado"
+                                        selected="@(filtro?.Estado == estado)">
+                                    @estado
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">Fecha desde</label>
+                        <input type="date" name="FechaDesde"
+                               value="@filtro?.FechaDesde?.ToString("yyyy-MM-dd")"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">Fecha hasta</label>
+                        <input type="date" name="FechaHasta"
+                               value="@filtro?.FechaHasta?.ToString("yyyy-MM-dd")"
+                               class="form-control" />
+                    </div>
+
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <a asp-action="Index" class="btn btn-light border">
+                        <i class="bi bi-eraser me-1"></i> Limpiar
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search me-1"></i> Buscar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- LISTADO -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-semibold">
+                <i class="bi bi-clipboard-check me-2"></i>
+                Listado de órdenes
+            </h5>
+
+            <span class="badge bg-primary">
+                Total: @Model.TotalRegistros
+            </span>
+        </div>
+
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>N.º Orden</th>
+                            <th>Proveedor</th>
+                            <th>Fecha orden</th>
+                            <th>Entrega estimada</th>
+                            <th>Estado</th>
+                            <th>Observación</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model.Ordenes.Any())
+                        {
+                            foreach (var orden in Model.Ordenes)
+                            {
+                                <tr>
+                                    <td class="fw-semibold text-primary">
+                                        @orden.NumeroOrden
+                                    </td>
+
+                                    <td>
+                                        <div class="fw-semibold">@orden.RazonSocialProveedor</div>
+                                        <small class="text-muted">@orden.CodigoProveedor</small>
+                                    </td>
+
+                                    <td>@orden.FechaOrden.ToString("dd/MM/yyyy")</td>
+
+                                    <td>
+                                        @(orden.FechaEntregaEstimada.HasValue
+                                                                        ? orden.FechaEntregaEstimada.Value.ToString("dd/MM/yyyy")
+                                                                        : "—")
+                            </td>
+
+                                    <td>
+                                @switch (orden.Estado)
+                                        {
+                                            case "PENDIENTE":
+                                                <span class="badge bg-warning text-dark">PENDIENTE</span>
+                                                break;
+                                            case "PARCIAL":
+                                                <span class="badge bg-info text-dark">PARCIAL</span>
+                                                break;
+                                            case "RECIBIDA":
+                                                <span class="badge bg-success">RECIBIDA</span>
+                                                break;
+                                            case "ANULADA":
+                                                <span class="badge bg-danger">ANULADA</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-secondary">@orden.Estado</span>
+                                                break;
+                                        }
+                            </td>
+
+                            <td>
+                                @(string.IsNullOrWhiteSpace(orden.Observacion)
+                                                                ? "—" : orden.Observacion)
+                            </td>
+
+
+                                    <td class="text-center">
+                                        <a asp-controller="OrdenCompra"
+                                           asp-action="Detalle"
+                                           asp-route-id="@orden.IdOrdenCompra"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Ver detalle">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+
+                                </tr>
+                                                }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-muted">
+                                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                                    No se encontraron órdenes de compra.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- PAGINACIÓN -->
+            @if (Model.TotalPaginas > 1)
+            {
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <small class="text-muted">
+                        Página @Model.PaginaActual de @Model.TotalPaginas
+                        | @Model.TotalRegistros registros
+                    </small>
+
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+
+                            <li class="page-item @(Model.PaginaActual == 1 ? "disabled" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-NumeroOrden="@filtro?.NumeroOrden"
+                                   asp-route-IdProveedor="@filtro?.IdProveedor"
+                                   asp-route-Estado="@filtro?.Estado"
+                                   asp-route-FechaDesde="@filtro?.FechaDesde?.ToString("yyyy-MM-dd")"
+                                   asp-route-FechaHasta="@filtro?.FechaHasta?.ToString("yyyy-MM-dd")"
+                                   asp-route-Pagina="@(Model.PaginaActual - 1)">
+                                    Anterior
+                                </a>
+                            </li>
+
+                            @for (int i = 1; i <= Model.TotalPaginas; i++)
+                            {
+                                <li class="page-item @(i == Model.PaginaActual ? "active" : "")">
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-NumeroOrden="@filtro?.NumeroOrden"
+                                       asp-route-IdProveedor="@filtro?.IdProveedor"
+                                       asp-route-Estado="@filtro?.Estado"
+                                       asp-route-FechaDesde="@filtro?.FechaDesde?.ToString("yyyy-MM-dd")"
+                                       asp-route-FechaHasta="@filtro?.FechaHasta?.ToString("yyyy-MM-dd")"
+                                       asp-route-Pagina="@i">
+                                        @i
+                                    </a>
+                                </li>
+                            }
+
+                            <li class="page-item @(Model.PaginaActual == Model.TotalPaginas ? "disabled" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-NumeroOrden="@filtro?.NumeroOrden"
+                                   asp-route-IdProveedor="@filtro?.IdProveedor"
+                                   asp-route-Estado="@filtro?.Estado"
+                                   asp-route-FechaDesde="@filtro?.FechaDesde?.ToString("yyyy-MM-dd")"
+                                   asp-route-FechaHasta="@filtro?.FechaHasta?.ToString("yyyy-MM-dd")"
+                                   asp-route-Pagina="@(Model.PaginaActual + 1)">
+                                    Siguiente
+                                </a>
+                            </li>
+
+                        </ul>
+                    </nav>
+                </div>
+            }
+        </div>
+    </div>
+</div>

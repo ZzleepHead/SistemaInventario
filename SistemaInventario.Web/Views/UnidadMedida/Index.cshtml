@@ -1,0 +1,325 @@
+@model List<SistemaInventario.Web.Models.UnidadMedida>
+
+@{
+    ViewData["Title"] = "Unidades de Medida";
+}
+
+<div class="container-fluid px-4 py-3">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Unidades de Medida</h4>
+            <p class="text-muted mb-0">
+                Administración de unidades y abreviaturas utilizadas en el inventario.
+            </p>
+        </div>
+
+        <a asp-controller="UnidadMedida"
+           asp-action="Crear"
+           class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>
+            Nueva unidad
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Mensaje"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">
+                    <i class="bi bi-rulers me-2"></i>
+                    Listado de unidades
+                </h6>
+
+                <span class="badge bg-primary">
+                    Total: @Model.Count
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 90px;">ID</th>
+                            <th>Nombre</th>
+                            <th>Abreviatura</th>
+                            <th class="text-center">Estado</th>
+                            <th class="text-center" style="width: 180px;">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var unidad in Model)
+                            {
+                                <tr>
+                                    <td>@unidad.IdUM</td>
+                                    <td class="fw-semibold">@unidad.Nombre</td>
+                                    <td>@unidad.Abreviatura</td>
+
+                                    <td class="text-center">
+                                        @if (unidad.Estado)
+                                        {
+                                            <span class="badge bg-success">ACTIVO</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">INACTIVO</span>
+                                        }
+                                    </td>
+
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-center gap-2">
+                                            <a asp-controller="UnidadMedida"
+                                               asp-action="Editar"
+                                               asp-route-id="@unidad.IdUM"
+                                               class="btn btn-sm btn-outline-primary"
+                                               title="Editar">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary"
+                                                    title="Cambiar estado"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalEstadoUnidad"
+                                                    data-id="@unidad.IdUM"
+                                                    data-nombre="@unidad.Nombre"
+                                                    data-estado="@unidad.Estado">
+                                                <i class="bi bi-toggle-on"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    No hay unidades de medida registradas.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="modalEstadoUnidad" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+
+            <!-- Encabezado -->
+            <div class="modal-header text-white"
+                 style="background-color: #0B2A4A;">
+
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-shield-exclamation me-2"></i>
+                    Confirmar cambio de estado
+                </h5>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <form asp-controller="UnidadMedida"
+                  asp-action="CambiarEstado"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" id="estadoIdUM" name="id" />
+                <input type="hidden" id="estadoNuevo" name="estado" />
+
+                <div class="modal-body text-center px-4 py-4">
+
+                    <!-- Icono -->
+                    <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center"
+                         style="width: 85px; height: 85px; background-color: #EDF3FC;">
+
+                        <i id="iconoEstadoUnidadContenido"
+                           class="bi bi-arrow-repeat"
+                           style="font-size: 2.5rem; color: #0B2A4A;">
+                        </i>
+                    </div>
+
+                    <!-- Mensaje -->
+                    <h3 class="fw-bold mb-2" id="tituloEstadoUnidad">
+                        ¿Estás seguro?
+                    </h3>
+
+                    <p class="text-muted mb-4" id="mensajeEstadoUnidad">
+                        Confirma el cambio de estado de esta unidad.
+                    </p>
+
+                    <!-- Información de la unidad -->
+                    <div class="rounded-4 p-3 mb-3"
+                         style="background-color: #F4F6FA; border: 1px solid #E1E6EF;">
+
+                        <small class="text-muted d-block mb-2">
+                            UNIDAD DE MEDIDA
+                        </small>
+
+                        <h5 class="fw-bold mb-2" id="nombreEstadoUnidad"
+                            style="color: #0B2A4A;">
+                        </h5>
+
+                        <span class="badge rounded-3 px-3 py-2"
+                              style="background-color: #E5EDF9; color: #31547F;">
+                            Abreviatura: <span id="abreviaturaEstadoUnidad"></span>
+                        </span>
+                    </div>
+
+                    <!-- Advertencia -->
+                    <div class="rounded-3 p-3"
+                         style="background-color: #FFF8E8; color: #946515;">
+
+                        <i class="bi bi-info-circle-fill me-2"></i>
+
+                        <small id="detalleEstadoUnidad"></small>
+                    </div>
+
+                </div>
+
+                <!-- Botones -->
+                <div class="modal-footer justify-content-center gap-2 py-3">
+
+                    <button type="button"
+                            class="btn px-4"
+                            style="background-color: #E9EDF2; color: #344054;"
+                            data-bs-dismiss="modal">
+
+                        <i class="bi bi-x-circle me-1"></i>
+                        Cancelar
+                    </button>
+
+                    <button type="submit"
+                            id="btnConfirmarEstado"
+                            class="btn px-4 text-white">
+
+                        <i id="iconoBotonEstado" class="bi me-1"></i>
+                        <span id="textoBotonEstado">Confirmar</span>
+                    </button>
+
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+
+
+        const modalEstadoUnidad = document.getElementById('modalEstadoUnidad');
+
+        modalEstadoUnidad.addEventListener('show.bs.modal', function (event) {
+
+            const boton = event.relatedTarget;
+
+            const id = boton.getAttribute('data-id');
+            const nombre = boton.getAttribute('data-nombre');
+
+            const estadoTexto = boton.getAttribute('data-estado').toLowerCase();
+            const estadoActual = estadoTexto === 'true';
+
+            const nuevoEstado = !estadoActual;
+
+            // Datos del formulario
+            document.getElementById('estadoIdUM').value = id;
+            document.getElementById('estadoNuevo').value = nuevoEstado;
+
+            // Elementos del modal
+            const titulo = document.getElementById('tituloEstadoUnidad');
+            const mensaje = document.getElementById('mensajeEstadoUnidad');
+            const nombreUnidad = document.getElementById('nombreEstadoUnidad');
+            const abreviatura = document.getElementById('abreviaturaEstadoUnidad');
+            const detalle = document.getElementById('detalleEstadoUnidad');
+
+            const icono = document.getElementById('iconoEstadoUnidadContenido');
+            const botonConfirmar = document.getElementById('btnConfirmarEstado');
+            const iconoBoton = document.getElementById('iconoBotonEstado');
+            const textoBoton = document.getElementById('textoBotonEstado');
+
+            // Información de la unidad
+            nombreUnidad.textContent = nombre;
+            abreviatura.textContent = boton.closest('tr')
+                .querySelector('td:nth-child(3)').textContent.trim();
+
+            if (nuevoEstado) {
+
+                // ACTIVAR
+                titulo.textContent = '¿Estás seguro?';
+
+                mensaje.textContent =
+                    'Estás a punto de activar la siguiente unidad de medida:';
+
+                detalle.textContent =
+                    'Esta unidad volverá a estar disponible para utilizarse en el sistema.';
+
+                icono.className = 'bi bi-toggle-on';
+                icono.style.color = '#198754';
+
+                botonConfirmar.style.backgroundColor = '#198754';
+                botonConfirmar.style.borderColor = '#198754';
+
+                iconoBoton.className = 'bi bi-check-circle me-1';
+                textoBoton.textContent = 'Sí, activar';
+
+            } else {
+
+                // DESACTIVAR
+                titulo.textContent = '¿Estás seguro?';
+
+                mensaje.textContent =
+                    'Estás a punto de desactivar la siguiente unidad de medida:';
+
+                detalle.textContent =
+                    'La unidad dejará de estar disponible para nuevas operaciones. Los registros existentes no serán eliminados.';
+
+                icono.className = 'bi bi-toggle-off';
+                icono.style.color = '#C08A22';
+
+                botonConfirmar.style.backgroundColor = '#C08A22';
+                botonConfirmar.style.borderColor = '#C08A22';
+
+                iconoBoton.className = 'bi bi-toggle-off me-1';
+                textoBoton.textContent = 'Sí, desactivar';
+            }
+        });
+
+    </script>
+
+    <partial name="_ValidationScriptsPartial" />
+}
+

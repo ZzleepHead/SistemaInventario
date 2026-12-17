@@ -1,0 +1,100 @@
+@model SistemaInventario.Web.Models.Articulo
+
+<form asp-controller="Articulo"
+      asp-action="Crear"
+      method="post"
+      id="formCrearArticulo">
+
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+    <div class="row">
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="Codigo" class="form-label fw-semibold">
+                Código
+            </label>
+
+            <input asp-for="Codigo"
+                   class="form-control bg-light"
+                   readonly />
+
+            <small class="text-muted">
+                Código generado automáticamente por el sistema.
+            </small>
+
+            <span asp-validation-for="Codigo" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="Descripcion" class="form-label">
+                Descripción
+            </label>
+            <input asp-for="Descripcion"
+                   class="form-control"
+                   placeholder="Ingrese la descripción" />
+            <span asp-validation-for="Descripcion" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="IdCategoria" class="form-label">Categoría</label>
+            <select asp-for="IdCategoria"
+                    asp-items="ViewBag.Categorias"
+                    class="form-select"
+                    id="IdCategoria">
+                <option value="0">Seleccione una categoría</option>
+            </select>
+            <span asp-validation-for="IdCategoria" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="IdSubcategoria" class="form-label">Subcategoría</label>
+            <select asp-for="IdSubcategoria"
+                    class="form-select"
+                    id="IdSubcategoria">
+                <option value="0">Seleccione una subcategoría</option>
+            </select>
+            <span asp-validation-for="IdSubcategoria" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="IdUMBase" class="form-label">
+                Unidad de medida base
+            </label>
+            <select asp-for="IdUMBase"
+                    asp-items="ViewBag.UnidadesMedida"
+                    class="form-select">
+                <option value="0">Seleccione una unidad</option>
+            </select>
+            <span asp-validation-for="IdUMBase" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="StockMinimo" class="form-label">Stock mínimo</label>
+            <input asp-for="StockMinimo"
+                   type="number"
+                   class="form-control"
+                   min="0" />
+            <span asp-validation-for="StockMinimo" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="TipoProducto" class="form-label">
+                Tipo de producto
+            </label>
+            <select asp-for="TipoProducto" class="form-select">
+                <option value="">Seleccione el tipo</option>
+                <option value="FOOD">FOOD</option>
+                <option value="NON FOOD">NON FOOD</option>
+            </select>
+            <span asp-validation-for="TipoProducto" class="text-danger"></span>
+        </div>
+
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save"></i> Guardar artículo
+        </button>
+    </div>
+
+</form>
