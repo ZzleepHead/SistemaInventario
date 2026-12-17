@@ -160,7 +160,7 @@ namespace SistemaInventario.Web.Controllers
             if (esAjax)
                 return PartialView("CrearArticulo", articulo);
 
-            return View(articulo);
+            return PartialView("CrearArticulo", articulo);
         }
 
 
