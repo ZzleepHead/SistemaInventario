@@ -54,10 +54,12 @@ public sealed class InventarioNotificationPublisher : IInventarioNotificationPub
             _logger.LogWarning(ex,
                 "No fue posible enviar la notificación de inventario a la API.");
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException ex)
         {
-            _logger.LogWarning(
-                "La notificación de inventario excedió el tiempo de espera.");
+            // La recepción ya fue confirmada en SQL; la notificación nunca debe
+            // convertir una operación exitosa en un error visible para el usuario.
+            _logger.LogWarning(ex,
+                "La notificación de inventario fue cancelada o excedió el tiempo de espera.");
         }
     }
 }
