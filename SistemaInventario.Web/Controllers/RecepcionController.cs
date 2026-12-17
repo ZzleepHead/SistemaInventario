@@ -1,11 +1,15 @@
 ﻿
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
+using SistemaInventario.Web.Hubs;
 using SistemaInventario.Web.Interfaces;
 using SistemaInventario.Web.Models;
 using SistemaInventario.Web.Services;
 
 namespace SistemaInventario.Web.Controllers
 {
+    [Authorize]
     public class RecepcionController : Controller
     {
         private readonly IRecepcionListadoService _listadoService;
@@ -17,6 +21,7 @@ namespace SistemaInventario.Web.Controllers
         private readonly IUbicacionService _ubicacionService;
         private readonly IUnidadRecepcionService _unidadRecepcionService;
         private readonly IRecepcionService _recepcionService;
+        private readonly IHubContext<InventarioHub> _inventarioHub;
 
         public RecepcionController(
             IRecepcionListadoService listadoService,
@@ -27,7 +32,8 @@ namespace SistemaInventario.Web.Controllers
             IOrdenCompraService ordenCompraService,
             IUbicacionService ubicacionService,
             IUnidadRecepcionService unidadRecepcionService,
-            IRecepcionService recepcionService)
+            IRecepcionService recepcionService,
+            IHubContext<InventarioHub> inventarioHub)
         {
             _listadoService = listadoService;
             _detalleService = detalleService;
@@ -38,6 +44,7 @@ namespace SistemaInventario.Web.Controllers
             _ubicacionService = ubicacionService;
             _unidadRecepcionService = unidadRecepcionService;
             _recepcionService = recepcionService;
+            _inventarioHub = inventarioHub;
         }
 
         public IActionResult Index(
@@ -109,11 +116,20 @@ namespace SistemaInventario.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult RegistrarCompleta(RegistrarRecepcion modelo)
+        public async Task<IActionResult> RegistrarCompleta(RegistrarRecepcion modelo)
         {
             try
             {
                 int idRecepcion = _recepcionService.RegistrarCompleta(modelo);
+
+                await _inventarioHub.Clients.All.SendAsync(
+                    "InventarioActualizado",
+                    new
+                    {
+                        idRecepcion,
+                        mensaje = "Se registró una recepción y el inventario fue actualizado.",
+                        fecha = DateTimeOffset.UtcNow
+                    });
 
                 TempData["Mensaje"] = "Recepción registrada correctamente.";
 

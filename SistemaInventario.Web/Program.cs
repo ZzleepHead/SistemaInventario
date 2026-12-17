@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using SistemaInventario.Web.Hubs;
 using SistemaInventario.Web.Data;
 using SistemaInventario.Web.Interfaces;
 using SistemaInventario.Web.Repositories;
@@ -75,8 +76,9 @@ builder.Services.AddAuthorization(options =>
             .Build();
 });
 
-// Add services to the container.
+// MVC y notificaciones en tiempo real.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
 
 var app = builder.Build();
 
@@ -98,6 +100,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapHub<InventarioHub>("/hubs/inventario");
 
 app.MapControllerRoute(
     name: "default",
