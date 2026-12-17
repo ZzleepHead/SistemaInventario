@@ -23,7 +23,10 @@
             bootstrap.Toast.getOrCreateInstance(toastElement, { delay: 5000 }).show();
         }
 
-        if (window.location.pathname.toLowerCase().startsWith("/inventario") && !reloadScheduled) {
+        const rutaActual = window.location.pathname.toLowerCase();
+        const debeActualizar = rutaActual.startsWith("/inventario") || rutaActual.startsWith("/articulo");
+
+        if (debeActualizar && !reloadScheduled) {
             reloadScheduled = true;
             window.setTimeout(() => window.location.reload(), 2000);
         }
