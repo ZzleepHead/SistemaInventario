@@ -24,7 +24,7 @@
 
         if (window.location.pathname.toLowerCase().startsWith("/inventario") && !reloadScheduled) {
             reloadScheduled = true;
-            window.setTimeout(() => window.location.reload(), 800);
+            window.setTimeout(() => window.location.reload(), 2000);
         }
     });
 
@@ -37,6 +37,10 @@
             window.setTimeout(iniciarConexion, 5000);
         }
     };
+
+    connection.onclose(() => {
+        window.setTimeout(iniciarConexion, 5000);
+    });
 
     iniciarConexion();
 })();
