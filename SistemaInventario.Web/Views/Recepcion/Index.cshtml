@@ -1,0 +1,278 @@
+@model List<SistemaInventario.Web.Models.Recepcion>
+
+@{
+    ViewData["Title"] = "Recepción de Mercadería";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Recepción de Mercadería</h3>
+            <p class="text-muted mb-0">
+                Registro y seguimiento de ingresos de mercadería al almacén.
+            </p>
+        </div>
+
+        <a asp-action="Crear" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>
+            Nueva recepción
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Mensaje"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- FILTROS -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-semibold">
+                <i class="bi bi-funnel me-2"></i>
+                Filtros de búsqueda
+            </h5>
+        </div>
+
+        <div class="card-body">
+            <form asp-action="Index" method="get">
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">N.º recepción</label>
+                        <input type="text" name="numeroRecepcion"
+                               value="@Context.Request.Query["numeroRecepcion"]"
+                               class="form-control"
+                               placeholder="Ej. REC-20261208" />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">N.º orden</label>
+                        <input type="text" name="numeroOrden"
+                               value="@Context.Request.Query["numeroOrden"]"
+                               class="form-control"
+                               placeholder="Ej. OC000004" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Proveedor ID</label>
+                        <input type="number" name="idProveedor"
+                               value="@Context.Request.Query["idProveedor"]"
+                               class="form-control"
+                               min="1"
+                               placeholder="ID del proveedor" />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">Tipo</label>
+                        <select name="tipoRecepcion" class="form-select">
+                            <option value="">Todos</option>
+                            <option value="LOCAL"
+                                    selected="@(Context.Request.Query["tipoRecepcion"] == "LOCAL")">
+                                LOCAL
+                            </option>
+                            <option value="IMPORTADA"
+                                    selected="@(Context.Request.Query["tipoRecepcion"] == "IMPORTADA")">
+                                IMPORTADA
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">Estado</label>
+                        <select name="estado" class="form-select">
+                            <option value="">Todos</option>
+
+                            @foreach (var estado in new[]
+                                                        {
+                                                        "REGISTRADA", "EN_PROCESO", "COMPLETADA", "ANULADA"
+                                                        })
+                            {
+                                <option value="@estado"
+                                        selected="@(Context.Request.Query["estado"] == estado)">
+                                    @estado
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Fecha desde</label>
+                        <input type="date" name="fechaDesde"
+                               value="@Context.Request.Query["fechaDesde"]"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Fecha hasta</label>
+                        <input type="date" name="fechaHasta"
+                               value="@Context.Request.Query["fechaHasta"]"
+                               class="form-control" />
+                    </div>
+
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <a asp-action="Index" class="btn btn-light border">
+                        <i class="bi bi-eraser me-1"></i>
+                        Limpiar
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search me-1"></i>
+                        Buscar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- LISTADO -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-semibold">
+                <i class="bi bi-box-seam me-2"></i>
+                Listado de recepciones
+            </h5>
+
+            <span class="badge bg-primary">
+                Total: @Model.Count
+            </span>
+        </div>
+
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>N.º Recepción</th>
+                            <th>Tipo</th>
+                            <th>Proveedor</th>
+                            <th>Orden(es)</th>
+                            <th>Fecha</th>
+                            <th>Ubicación</th>
+                            <th>Unidades</th>
+                            <th>Estado</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            foreach (var recepcion in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold text-primary">
+                                        @recepcion.NumeroRecepcion
+                                    </td>
+
+                                    <td>
+                                        @if (recepcion.TipoRecepcion == "LOCAL")
+                                        {
+                                            <span class="badge bg-primary">LOCAL</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-info text-dark">IMPORTADA</span>
+                                        }
+                            </td>
+
+                            <td>
+                                <div class="fw-semibold">
+                                    @recepcion.RazonSocialProveedor
+                                </div>
+                                <small class="text-muted">
+                                    @recepcion.CodigoProveedor
+                                </small>
+                            </td>
+
+                            <td>
+                                @(string.IsNullOrWhiteSpace(recepcion.OrdenesCompra)
+                                                                ? "—" : recepcion.OrdenesCompra)
+                            </td>
+
+                                    <td>
+                                        @recepcion.FechaRecepcion.ToString("dd/MM/yyyy")
+                                    </td>
+
+                                    <td>
+                                        <span class="badge bg-light text-dark border">
+                                            @recepcion.CodigoUbicacion
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <div class="fw-semibold">
+                                            @recepcion.TotalUnidadesRecibidas
+                                        </div>
+                                        <small class="text-muted">
+                                            @recepcion.TotalDetalles detalles
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                @switch (recepcion.Estado)
+                                        {
+                                            case "REGISTRADA":
+                                                <span class="badge bg-warning text-dark">REGISTRADA</span>
+                                                break;
+
+                                            case "EN_PROCESO":
+                                                <span class="badge bg-info text-dark">EN PROCESO</span>
+                                                break;
+
+                                            case "COMPLETADA":
+                                                <span class="badge bg-success">COMPLETADA</span>
+                                                break;
+
+                                            case "ANULADA":
+                                                <span class="badge bg-danger">ANULADA</span>
+                                                break;
+
+                                            default:
+                                                <span class="badge bg-secondary">@recepcion.Estado</span>
+                                                break;
+                                        }
+                                    </td>
+
+                                    <td class="text-center">
+                                        <a asp-action="Detalle"
+                                           asp-route-id="@recepcion.IdRecepcion"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="Ver detalle">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">
+                                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                                    No se encontraron recepciones.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>

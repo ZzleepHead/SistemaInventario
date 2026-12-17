@@ -1,0 +1,207 @@
+@model SistemaInventario.Web.Models.Proveedor
+
+@{
+    ViewData["Title"] = "Editar proveedor";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Editar proveedor</h4>
+            <p class="text-muted mb-0">
+                Modifica la información del proveedor seleccionado.
+            </p>
+        </div>
+
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <h6 class="fw-bold mb-0">
+                Información del proveedor
+            </h6>
+        </div>
+
+        <div class="card-body p-4">
+
+            <form asp-action="Editar" method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" asp-for="IdProveedor" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger"></div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">
+                            Código del proveedor
+                        </label>
+                        <input asp-for="CodigoProveedor"
+                               class="form-control"
+                               readonly />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="TipoProveedor"
+                               class="form-label fw-semibold">
+                            Tipo de proveedor *
+                        </label>
+
+                        <select asp-for="TipoProveedor"
+                                class="form-select"
+                                id="TipoProveedor">
+                            <option value="LOCAL">LOCAL</option>
+                            <option value="INTERNACIONAL">INTERNACIONAL</option>
+                        </select>
+
+                        <span asp-validation-for="TipoProveedor"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="RazonSocial"
+                               class="form-label fw-semibold">
+                            Razón social *
+                        </label>
+
+                        <input asp-for="RazonSocial"
+                               class="form-control" />
+
+                        <span asp-validation-for="RazonSocial"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6" id="grupoRUC">
+                        <label asp-for="RUC"
+                               class="form-label fw-semibold">
+                            RUC *
+                        </label>
+
+                        <input asp-for="RUC"
+                               class="form-control"
+                               maxlength="11" />
+
+                        <span asp-validation-for="RUC"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6" id="grupoIdentificacion">
+                        <label asp-for="IdentificacionFiscal"
+                               class="form-label fw-semibold">
+                            Identificación fiscal *
+                        </label>
+
+                        <input asp-for="IdentificacionFiscal"
+                               class="form-control" />
+
+                        <span asp-validation-for="IdentificacionFiscal"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Pais"
+                               class="form-label fw-semibold">
+                            País *
+                        </label>
+
+                        <input asp-for="Pais" class="form-control" />
+
+                        <span asp-validation-for="Pais"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Direccion"
+                               class="form-label fw-semibold">
+                            Dirección
+                        </label>
+
+                        <input asp-for="Direccion"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Telefono"
+                               class="form-label fw-semibold">
+                            Teléfono
+                        </label>
+
+                        <input asp-for="Telefono"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Correo"
+                               class="form-label fw-semibold">
+                            Correo electrónico
+                        </label>
+
+                        <input asp-for="Correo"
+                               class="form-control" />
+
+                        <span asp-validation-for="Correo"
+                              class="text-danger small"></span>
+                    </div>
+
+                </div>
+
+                <hr class="my-4" />
+
+                <div class="d-flex justify-content-end gap-2">
+
+                    <a asp-action="Index"
+                       class="btn btn-light border">
+                        Cancelar
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Guardar cambios
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const tipo = document.getElementById("TipoProveedor");
+
+            const grupoRUC = document.getElementById("grupoRUC");
+            const grupoIdentificacion =
+                document.getElementById("grupoIdentificacion");
+
+            function actualizarCampos() {
+
+                if (tipo.value === "LOCAL") {
+                    grupoRUC.style.display = "block";
+                    grupoIdentificacion.style.display = "none";
+                }
+                else {
+                    grupoRUC.style.display = "none";
+                    grupoIdentificacion.style.display = "block";
+                }
+            }
+
+            tipo.addEventListener("change", actualizarCampos);
+
+            actualizarCampos();
+        });
+    </script>
+}
