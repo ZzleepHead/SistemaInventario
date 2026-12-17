@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
+using SistemaInventario.Web.Hubs;
 using SistemaInventario.Web.Interfaces;
 using SistemaInventario.Web.Models;
 
@@ -11,13 +13,16 @@ namespace SistemaInventario.Web.Controllers
     {
         private readonly IArticuloService _articuloService;
         private readonly ICatalogoService _catalogoService;
+        private readonly IHubContext<InventarioHub> _inventarioHub;
 
         public ArticuloController(
             IArticuloService articuloService,
-            ICatalogoService catalogoService)
+            ICatalogoService catalogoService,
+            IHubContext<InventarioHub> inventarioHub)
         {
             _articuloService = articuloService;
             _catalogoService = catalogoService;
+            _inventarioHub = inventarioHub;
         }
 
         public IActionResult Index(
@@ -109,7 +114,7 @@ namespace SistemaInventario.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Crear(Articulo articulo)
+        public async Task<IActionResult> Crear(Articulo articulo)
         {
             bool esAjax = Request.Headers["X-Requested-With"] == "XMLHttpRequest";
 
@@ -129,6 +134,18 @@ namespace SistemaInventario.Web.Controllers
 
                 if (resultado)
                 {
+                    await _inventarioHub.Clients.All.SendAsync(
+                        "InventarioActualizado",
+                        new
+                        {
+                            tipo = "ArticuloCreado",
+                            mensaje = $"Se registró el artículo {articulo.Codigo}: {articulo.Descripcion}.",
+                            idArticulo = articulo.IdArticulo,
+                            codigo = articulo.Codigo,
+                            descripcion = articulo.Descripcion,
+                            fecha = DateTimeOffset.UtcNow
+                        });
+
                     if (esAjax)
                     {
                         return Json(new
@@ -196,7 +213,7 @@ namespace SistemaInventario.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Editar(Articulo articulo)
+        public async Task<IActionResult> Editar(Articulo articulo)
         {
             if (!ModelState.IsValid)
             {
@@ -216,6 +233,18 @@ namespace SistemaInventario.Web.Controllers
 
             if (resultado)
             {
+                await _inventarioHub.Clients.All.SendAsync(
+                    "InventarioActualizado",
+                    new
+                    {
+                        tipo = "ArticuloActualizado",
+                        mensaje = $"Se actualizó el artículo {articulo.Codigo}: {articulo.Descripcion}.",
+                        idArticulo = articulo.IdArticulo,
+                        codigo = articulo.Codigo,
+                        descripcion = articulo.Descripcion,
+                        fecha = DateTimeOffset.UtcNow
+                    });
+
                 TempData["Mensaje"] = "Artículo actualizado correctamente.";
                 return RedirectToAction("Index");
             }
@@ -236,7 +265,7 @@ namespace SistemaInventario.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Eliminar(int id)
+        public async Task<IActionResult> Eliminar(int id)
         {
             try
             {
@@ -244,6 +273,16 @@ namespace SistemaInventario.Web.Controllers
 
                 if (resultado)
                 {
+                    await _inventarioHub.Clients.All.SendAsync(
+                        "InventarioActualizado",
+                        new
+                        {
+                            tipo = "ArticuloEliminado",
+                            mensaje = $"Se eliminó el artículo con identificador {id}.",
+                            idArticulo = id,
+                            fecha = DateTimeOffset.UtcNow
+                        });
+
                     TempData["Mensaje"] = "Artículo eliminado correctamente.";
                 }
             }
