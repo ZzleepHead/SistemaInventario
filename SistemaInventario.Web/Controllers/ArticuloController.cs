@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
+using SistemaInventario.Web.Hubs;
 using SistemaInventario.Web.Interfaces;
 using SistemaInventario.Web.Models;
 
@@ -11,13 +13,19 @@ namespace SistemaInventario.Web.Controllers
     {
         private readonly IArticuloService _articuloService;
         private readonly ICatalogoService _catalogoService;
+        private readonly IHubContext<InventarioHub> _inventarioHub;
+        private readonly ILogger<ArticuloController> _logger;
 
         public ArticuloController(
             IArticuloService articuloService,
-            ICatalogoService catalogoService)
+            ICatalogoService catalogoService,
+            IHubContext<InventarioHub> inventarioHub,
+            ILogger<ArticuloController> logger)
         {
             _articuloService = articuloService;
             _catalogoService = catalogoService;
+            _inventarioHub = inventarioHub;
+            _logger = logger;
         }
 
         public IActionResult Index(
@@ -109,7 +117,7 @@ namespace SistemaInventario.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Crear(Articulo articulo)
+        public async Task<IActionResult> Crear(Articulo articulo)
         {
             bool esAjax = Request.Headers["X-Requested-With"] == "XMLHttpRequest";
 
@@ -120,7 +128,7 @@ namespace SistemaInventario.Web.Controllers
                 if (esAjax)
                     return PartialView("CrearArticulo", articulo);
 
-                return View(articulo);
+                return PartialView("CrearArticulo", articulo);
             }
 
             try
@@ -129,6 +137,17 @@ namespace SistemaInventario.Web.Controllers
 
                 if (resultado)
                 {
+                    await NotificarCambioAsync(
+                        new
+                        {
+                            tipo = "ArticuloCreado",
+                            mensaje = $"Se registró el artículo {articulo.Codigo}: {articulo.Descripcion}.",
+                            idArticulo = articulo.IdArticulo,
+                            codigo = articulo.Codigo,
+                            descripcion = articulo.Descripcion,
+                            fecha = DateTimeOffset.UtcNow
+                        });
+
                     if (esAjax)
                     {
                         return Json(new
@@ -160,7 +179,7 @@ namespace SistemaInventario.Web.Controllers
             if (esAjax)
                 return PartialView("CrearArticulo", articulo);
 
-            return View(articulo);
+            return PartialView("CrearArticulo", articulo);
         }
 
 
@@ -196,7 +215,7 @@ namespace SistemaInventario.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Editar(Articulo articulo)
+        public async Task<IActionResult> Editar(Articulo articulo)
         {
             if (!ModelState.IsValid)
             {
@@ -216,6 +235,17 @@ namespace SistemaInventario.Web.Controllers
 
             if (resultado)
             {
+                await NotificarCambioAsync(
+                        new
+                    {
+                        tipo = "ArticuloActualizado",
+                        mensaje = $"Se actualizó el artículo {articulo.Codigo}: {articulo.Descripcion}.",
+                        idArticulo = articulo.IdArticulo,
+                        codigo = articulo.Codigo,
+                        descripcion = articulo.Descripcion,
+                        fecha = DateTimeOffset.UtcNow
+                    });
+
                 TempData["Mensaje"] = "Artículo actualizado correctamente.";
                 return RedirectToAction("Index");
             }
@@ -236,7 +266,7 @@ namespace SistemaInventario.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Eliminar(int id)
+        public async Task<IActionResult> Eliminar(int id)
         {
             try
             {
@@ -244,6 +274,15 @@ namespace SistemaInventario.Web.Controllers
 
                 if (resultado)
                 {
+                    await NotificarCambioAsync(
+                        new
+                        {
+                            tipo = "ArticuloEliminado",
+                            mensaje = $"Se eliminó el artículo con identificador {id}.",
+                            idArticulo = id,
+                            fecha = DateTimeOffset.UtcNow
+                        });
+
                     TempData["Mensaje"] = "Artículo eliminado correctamente.";
                 }
             }
@@ -253,6 +292,20 @@ namespace SistemaInventario.Web.Controllers
             }
 
             return RedirectToAction("Index");
+        }
+
+        private async Task NotificarCambioAsync(object evento)
+        {
+            try
+            {
+                await _inventarioHub.Clients.All.SendAsync("InventarioActualizado", evento);
+            }
+            catch (Exception ex)
+            {
+                // La persistencia ya terminó; una falla de notificación no debe
+                // reportar falsamente que el alta, edición o eliminación falló.
+                _logger.LogWarning(ex, "No se pudo emitir la notificación de cambio de artículo.");
+            }
         }
 
         private void CargarCatalogos()

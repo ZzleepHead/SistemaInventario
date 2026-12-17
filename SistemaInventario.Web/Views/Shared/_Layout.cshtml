@@ -30,7 +30,7 @@
 
         <div class="sidebar-user">
             <div class="user-avatar"><i class="bi bi-person-fill"></i></div>
-            <strong>ADMINISTRADOR</strong>
+            <strong>@(User.Identity?.Name?.ToUpperInvariant() ?? "USUARIO")</strong>
         </div>
 
         <nav class="sidebar-menu">
@@ -143,7 +143,7 @@
                     id="menuUsuario"
                     data-bs-toggle="dropdown"
                     aria-expanded="false">
-                <i class="bi bi-person-circle me-2"></i>ADMINISTRADOR
+                <i class="bi bi-person-circle me-2"></i>@(User.Identity?.Name?.ToUpperInvariant() ?? "USUARIO")
             </button>
 
             <ul class="dropdown-menu dropdown-menu-end"
@@ -175,6 +175,20 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/lib/signalr/dist/browser/signalr.min.js" asp-append-version="true" defer></script>
+    <script src="~/js/inventario-realtime.js" asp-append-version="true" defer></script>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+        <div id="inventarioRealtimeToast" class="toast" role="status" aria-live="polite" aria-atomic="true">
+            <div class="toast-header">
+                <i class="bi bi-broadcast text-primary me-2"></i>
+                <strong class="me-auto">Inventario actualizado</strong>
+                <small>En tiempo real</small>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+            </div>
+            <div class="toast-body" id="inventarioRealtimeMessage"></div>
+        </div>
+    </div>
 
     <script>
         document.getElementById("btnSidebar").addEventListener("click", function () {
