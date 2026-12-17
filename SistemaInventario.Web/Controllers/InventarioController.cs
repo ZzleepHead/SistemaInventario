@@ -1,30 +1,37 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using SistemaInventario.Web.Interfaces;
+using Microsoft.AspNetCore.Mvc;
+using SistemaInventario.Web.ApiClients;
 
-namespace SistemaInventario.Web.Controllers
+namespace SistemaInventario.Web.Controllers;
+
+public class InventarioController : Controller
 {
-    public class InventarioController : Controller
+    private readonly IInventarioApiClient _inventarioApi;
+
+    public InventarioController(IInventarioApiClient inventarioApi)
     {
-        private readonly IInventarioService _inventarioService;
+        _inventarioApi = inventarioApi;
+    }
 
-        public InventarioController(IInventarioService inventarioService)
+    public async Task<IActionResult> Index(
+        string? codigo,
+        string? descripcion,
+        int? idUbicacion,
+        int? idEstado,
+        CancellationToken cancellationToken)
+    {
+        try
         {
-            _inventarioService = inventarioService;
+            var lista = await _inventarioApi.ListarAsync(
+                codigo, descripcion, idUbicacion, idEstado, cancellationToken);
+
+            ViewBag.ApiDisponible = true;
+            return View(lista.ToList());
         }
-
-        public IActionResult Index(
-            string? codigo,
-            string? descripcion,
-            int? idUbicacion,
-            int? idEstado)
+        catch (HttpRequestException)
         {
-            var lista = _inventarioService.Listar(
-                codigo,
-                descripcion,
-                idUbicacion,
-                idEstado);
-
-            return View(lista);
+            ViewBag.ApiDisponible = false;
+            ViewBag.ErrorApi = "No se pudo conectar con el servicio de inventario. Verifique que la API esté ejecutándose.";
+            return View(new List<SistemaInventario.Web.Models.InventarioSaldo>());
         }
     }
 }
