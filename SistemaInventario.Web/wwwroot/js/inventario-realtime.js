@@ -28,7 +28,15 @@
         }
     });
 
-    connection.start().catch((error) => {
-        console.error("No fue posible conectar con las notificaciones de inventario:", error);
-    });
+    const iniciarConexion = async () => {
+        try {
+            await connection.start();
+            console.info("Conexión de notificaciones de inventario establecida.");
+        } catch (error) {
+            console.error("No fue posible conectar con las notificaciones de inventario:", error);
+            window.setTimeout(iniciarConexion, 5000);
+        }
+    };
+
+    iniciarConexion();
 })();

@@ -30,7 +30,7 @@
 
         <div class="sidebar-user">
             <div class="user-avatar"><i class="bi bi-person-fill"></i></div>
-            <strong>ADMINISTRADOR</strong>
+            <strong>@(User.Identity?.Name?.ToUpperInvariant() ?? "USUARIO")</strong>
         </div>
 
         <nav class="sidebar-menu">
@@ -143,7 +143,7 @@
                     id="menuUsuario"
                     data-bs-toggle="dropdown"
                     aria-expanded="false">
-                <i class="bi bi-person-circle me-2"></i>ADMINISTRADOR
+                <i class="bi bi-person-circle me-2"></i>@(User.Identity?.Name?.ToUpperInvariant() ?? "USUARIO")
             </button>
 
             <ul class="dropdown-menu dropdown-menu-end"
