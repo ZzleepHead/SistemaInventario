@@ -87,7 +87,7 @@
                 <strong class="me-auto">Inventario actualizado</strong>
                 <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar"></button>
             </div>
-            <div class="toast-body">Se registró un cambio en el inventario.</div>
+            <div class="toast-body" id="inventoryToastBody">Se registró un cambio en el inventario.</div>
         </div>
     </div>
 
@@ -101,28 +101,56 @@
         });
 
         (() => {
-            if (!window.signalR) return;
+            if (!window.signalR) {
+                console.warn("No se cargó el cliente de SignalR.");
+                return;
+            }
 
-            const hubUrl = '@(Context.RequestServices.GetRequiredService<IConfiguration>()["SignalR:InventarioHubUrl"])';
-            if (!hubUrl) return;
+            const hubUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                Context.RequestServices.GetRequiredService<IConfiguration>()["SignalR:InventarioHubUrl"]));
+
+            if (!hubUrl) {
+                console.warn("Falta configurar SignalR:InventarioHubUrl.");
+                return;
+            }
 
             const connection = new signalR.HubConnectionBuilder()
                 .withUrl(hubUrl)
-                .withAutomaticReconnect()
+                .withAutomaticReconnect([0, 2000, 5000, 10000, 20000])
                 .build();
 
-            connection.on("InventarioActualizado", () => {
+            connection.on("InventarioActualizado", evento => {
                 const toastElement = document.getElementById("inventoryToast");
+                const toastBody = document.getElementById("inventoryToastBody");
+
+                if (toastBody && evento?.mensaje) {
+                    toastBody.textContent = evento.mensaje;
+                }
+
                 if (toastElement && window.bootstrap) {
                     bootstrap.Toast.getOrCreateInstance(toastElement).show();
                 }
 
                 if (window.location.pathname.toLowerCase().startsWith("/inventario")) {
-                    window.setTimeout(() => window.location.reload(), 700);
+                    window.setTimeout(() => window.location.reload(), 800);
                 }
             });
 
-            connection.start().catch(error => console.warn("SignalR no disponible:", error));
+            const iniciarConexion = async () => {
+                if (connection.state !== signalR.HubConnectionState.Disconnected)
+                    return;
+
+                try {
+                    await connection.start();
+                    console.info("Conectado al canal de actualizaciones del inventario.");
+                } catch (error) {
+                    console.warn("No se pudo conectar con SignalR. Se reintentará.", error);
+                    window.setTimeout(iniciarConexion, 5000);
+                }
+            };
+
+            connection.onclose(() => window.setTimeout(iniciarConexion, 5000));
+            iniciarConexion();
         })();
     </script>
 

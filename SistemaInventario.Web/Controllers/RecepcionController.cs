@@ -1,170 +1,161 @@
-﻿
 using Microsoft.AspNetCore.Mvc;
 using SistemaInventario.Web.Interfaces;
 using SistemaInventario.Web.Models;
-using SistemaInventario.Web.Services;
 
-namespace SistemaInventario.Web.Controllers
+namespace SistemaInventario.Web.Controllers;
+
+public class RecepcionController : Controller
 {
-    public class RecepcionController : Controller
+    private readonly IRecepcionListadoService _listadoService;
+    private readonly IRecepcionDetalleService _detalleService;
+    private readonly IDetalleOrdenCompraService _detalleOrdenService;
+    private readonly IOrdenCompraService _ordenCompraService;
+    private readonly IUbicacionService _ubicacionService;
+    private readonly IUnidadRecepcionService _unidadRecepcionService;
+    private readonly IRecepcionService _recepcionService;
+    private readonly IInventarioNotificationPublisher _notificationPublisher;
+
+    public RecepcionController(
+        IRecepcionListadoService listadoService,
+        IRecepcionDetalleService detalleService,
+        IDetalleOrdenCompraService detalleOrdenService,
+        IOrdenCompraService ordenCompraService,
+        IUbicacionService ubicacionService,
+        IUnidadRecepcionService unidadRecepcionService,
+        IRecepcionService recepcionService,
+        IInventarioNotificationPublisher notificationPublisher)
     {
-        private readonly IRecepcionListadoService _listadoService;
-        private readonly IRecepcionDetalleService _detalleService;
-        private readonly IDetalleOrdenCompraService _detalleOrdenService;
-        private readonly IProveedorService _proveedorService;
-        private readonly IUnidadMedidaService _unidadMedidaService;
-        private readonly IOrdenCompraService _ordenCompraService;
-        private readonly IUbicacionService _ubicacionService;
-        private readonly IUnidadRecepcionService _unidadRecepcionService;
-        private readonly IRecepcionService _recepcionService;
+        _listadoService = listadoService;
+        _detalleService = detalleService;
+        _detalleOrdenService = detalleOrdenService;
+        _ordenCompraService = ordenCompraService;
+        _ubicacionService = ubicacionService;
+        _unidadRecepcionService = unidadRecepcionService;
+        _recepcionService = recepcionService;
+        _notificationPublisher = notificationPublisher;
+    }
 
-        public RecepcionController(
-            IRecepcionListadoService listadoService,
-            IRecepcionDetalleService detalleService,
-            IDetalleOrdenCompraService detalleOrdenService,
-            IProveedorService proveedorService,
-            IUnidadMedidaService unidadMedidaService,
-            IOrdenCompraService ordenCompraService,
-            IUbicacionService ubicacionService,
-            IUnidadRecepcionService unidadRecepcionService,
-            IRecepcionService recepcionService)
+    public IActionResult Index(
+        string? numeroRecepcion,
+        string? numeroOrden,
+        int? idProveedor,
+        string? tipoRecepcion,
+        string? estado,
+        DateTime? fechaDesde,
+        DateTime? fechaHasta)
+    {
+        var recepciones = _listadoService.Listar(
+            numeroRecepcion, numeroOrden, idProveedor, tipoRecepcion,
+            estado, fechaDesde, fechaHasta);
+        return View(recepciones);
+    }
+
+    public IActionResult Crear()
+    {
+        ViewBag.OrdenesCompra = _ordenCompraService.ListarDisponiblesParaRecepcion();
+        return View();
+    }
+
+    public IActionResult Seleccionar(int id)
+    {
+        if (id <= 0)
+            return BadRequest();
+
+        var orden = _ordenCompraService.ListarDisponiblesParaRecepcion()
+            .FirstOrDefault(o => o.IdOrdenCompra == id);
+
+        if (orden == null)
         {
-            _listadoService = listadoService;
-            _detalleService = detalleService;
-            _detalleOrdenService = detalleOrdenService;
-            _proveedorService = proveedorService;
-            _unidadMedidaService = unidadMedidaService;
-            _ordenCompraService = ordenCompraService;
-            _ubicacionService = ubicacionService;
-            _unidadRecepcionService = unidadRecepcionService;
-            _recepcionService = recepcionService;
+            TempData["Error"] = "La orden no existe o ya no está disponible para recepción.";
+            return RedirectToAction(nameof(Crear));
         }
 
-        public IActionResult Index(
-            string? numeroRecepcion,
-            string? numeroOrden,
-            int? idProveedor,
-            string? tipoRecepcion,
-            string? estado,
-            DateTime? fechaDesde,
-            DateTime? fechaHasta)
+        var modelo = new RegistrarRecepcion
         {
-            var recepciones = _listadoService.Listar(
-                numeroRecepcion,
-                numeroOrden,
-                idProveedor,
-                tipoRecepcion,
-                estado,
-                fechaDesde,
-                fechaHasta
-            );
+            Recepcion = new Recepcion
+            {
+                IdOrdenCompra = orden.IdOrdenCompra,
+                IdProveedor = orden.IdProveedor,
+                TipoRecepcion = "LOCAL"
+            },
+            Detalles = []
+        };
 
-            return View(recepciones);
+        ViewBag.OrdenCompra = orden;
+        ViewBag.DetallesOrden = _detalleOrdenService.ListarPorOrden(id);
+        ViewBag.UbicacionesRecepcion = _ubicacionService.ListarUbicacionesRecepcion();
+        return View(modelo);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RegistrarCompleta(
+        RegistrarRecepcion modelo,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var idRecepcion = _recepcionService.RegistrarCompleta(modelo);
+            await _notificationPublisher.PublicarActualizacionAsync(
+                "Se registró una recepción y cambió el inventario.",
+                idRecepcion,
+                cancellationToken);
+
+            TempData["Mensaje"] = "Recepción registrada correctamente.";
+            return RedirectToAction(nameof(Detalle), new { id = idRecepcion });
         }
-
-        public IActionResult Crear()
+        catch (Exception ex)
         {
-            var ordenes = _ordenCompraService.ListarDisponiblesParaRecepcion();
-
-            ViewBag.OrdenesCompra = ordenes;
-
-            return View();
-        }
-
-        public IActionResult Seleccionar(int id)
-        {
-            if (id <= 0)
-                return BadRequest();
-
+            TempData["Error"] = ex.Message;
             var orden = _ordenCompraService.ListarDisponiblesParaRecepcion()
-                .FirstOrDefault(o => o.IdOrdenCompra == id);
+                .FirstOrDefault(o => o.IdOrdenCompra == modelo.Recepcion.IdOrdenCompra);
 
             if (orden == null)
-            {
-                TempData["Error"] = "La orden no existe o ya no está disponible para recepción.";
                 return RedirectToAction(nameof(Crear));
-            }
-
-            var detalles = _detalleOrdenService.ListarPorOrden(id);
-
-            var modelo = new RegistrarRecepcion
-            {
-                Recepcion = new Recepcion
-                {
-                    IdOrdenCompra = orden.IdOrdenCompra,
-                    IdProveedor = orden.IdProveedor,
-                    TipoRecepcion = "LOCAL"
-                },
-                Detalles = new List<DetalleRecepcion>()
-            };
 
             ViewBag.OrdenCompra = orden;
-            ViewBag.DetallesOrden = detalles;
-            ViewBag.UbicacionesRecepcion =
-                 _ubicacionService.ListarUbicacionesRecepcion();
-
-            return View(modelo);
+            ViewBag.DetallesOrden = _detalleOrdenService.ListarPorOrden(orden.IdOrdenCompra);
+            ViewBag.UbicacionesRecepcion = _ubicacionService.ListarUbicacionesRecepcion();
+            return View("Seleccionar", modelo);
         }
+    }
 
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult RegistrarCompleta(RegistrarRecepcion modelo)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Anular(int id, CancellationToken cancellationToken)
+    {
+        try
         {
-            try
-            {
-                int idRecepcion = _recepcionService.RegistrarCompleta(modelo);
-
-                TempData["Mensaje"] = "Recepción registrada correctamente.";
-
-                return RedirectToAction(nameof(Detalle), new { id = idRecepcion });
-            }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-
-                var orden = _ordenCompraService.ListarDisponiblesParaRecepcion()
-                    .FirstOrDefault(o => o.IdOrdenCompra == modelo.Recepcion.IdOrdenCompra);
-
-                if (orden == null)
-                {
-                    return RedirectToAction(nameof(Crear));
-                }
-
-                ViewBag.OrdenCompra = orden;
-                ViewBag.DetallesOrden =
-                    _detalleOrdenService.ListarPorOrden(orden.IdOrdenCompra);
-
-                ViewBag.UbicacionesRecepcion =
-                    _ubicacionService.ListarUbicacionesRecepcion();
-
-                return View("Seleccionar", modelo);
-            }
+            _recepcionService.Anular(id);
+            await _notificationPublisher.PublicarActualizacionAsync(
+                "Se anuló una recepción y cambió el inventario.",
+                id,
+                cancellationToken);
+            TempData["Mensaje"] = "Recepción anulada correctamente.";
         }
-
-
-
-        [HttpGet]
-        public IActionResult UnidadesPorArticulo(int idArticulo)
+        catch (Exception ex)
         {
-            if (idArticulo <= 0)
-                return BadRequest("Artículo no válido.");
-
-            var unidades = _unidadRecepcionService.ListarPorArticulo(idArticulo);
-
-            return Json(unidades);
+            TempData["Error"] = ex.Message;
         }
 
-        public IActionResult Detalle(int id)
-        {
-            if (id <= 0)
-                return BadRequest();
+        return RedirectToAction(nameof(Index));
+    }
 
-            var detalles = _detalleService.ListarPorRecepcion(id);
+    [HttpGet]
+    public IActionResult UnidadesPorArticulo(int idArticulo)
+    {
+        if (idArticulo <= 0)
+            return BadRequest("Artículo no válido.");
 
-            ViewBag.IdRecepcion = id;
+        return Json(_unidadRecepcionService.ListarPorArticulo(idArticulo));
+    }
 
-            return View(detalles);
-        }
+    public IActionResult Detalle(int id)
+    {
+        if (id <= 0)
+            return BadRequest();
+
+        ViewBag.IdRecepcion = id;
+        return View(_detalleService.ListarPorRecepcion(id));
     }
 }

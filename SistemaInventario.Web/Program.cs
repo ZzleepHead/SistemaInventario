@@ -7,14 +7,20 @@ using SistemaInventario.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// El módulo de inventario consume la API; los demás módulos se migrarán
-// progresivamente antes de retirar por completo el acceso directo a datos.
 builder.Services.AddHttpClient<IInventarioApiClient, InventarioApiClient>(client =>
 {
     var baseUrl = builder.Configuration["ApiSettings:BaseUrl"]
         ?? throw new InvalidOperationException("Falta configurar ApiSettings:BaseUrl.");
     client.BaseAddress = new Uri(baseUrl);
     client.Timeout = TimeSpan.FromSeconds(30);
+});
+
+builder.Services.AddHttpClient<IInventarioNotificationPublisher, InventarioNotificationPublisher>(client =>
+{
+    var baseUrl = builder.Configuration["ApiSettings:BaseUrl"]
+        ?? throw new InvalidOperationException("Falta configurar ApiSettings:BaseUrl.");
+    client.BaseAddress = new Uri(baseUrl);
+    client.Timeout = TimeSpan.FromSeconds(5);
 });
 
 builder.Services.AddScoped<DbConnection>();
