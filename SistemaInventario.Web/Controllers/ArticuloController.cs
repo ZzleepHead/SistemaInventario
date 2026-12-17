@@ -14,15 +14,18 @@ namespace SistemaInventario.Web.Controllers
         private readonly IArticuloService _articuloService;
         private readonly ICatalogoService _catalogoService;
         private readonly IHubContext<InventarioHub> _inventarioHub;
+        private readonly ILogger<ArticuloController> _logger;
 
         public ArticuloController(
             IArticuloService articuloService,
             ICatalogoService catalogoService,
-            IHubContext<InventarioHub> inventarioHub)
+            IHubContext<InventarioHub> inventarioHub,
+            ILogger<ArticuloController> logger)
         {
             _articuloService = articuloService;
             _catalogoService = catalogoService;
             _inventarioHub = inventarioHub;
+            _logger = logger;
         }
 
         public IActionResult Index(
@@ -134,8 +137,7 @@ namespace SistemaInventario.Web.Controllers
 
                 if (resultado)
                 {
-                    await _inventarioHub.Clients.All.SendAsync(
-                        "InventarioActualizado",
+                    await NotificarCambioAsync(
                         new
                         {
                             tipo = "ArticuloCreado",
@@ -233,9 +235,8 @@ namespace SistemaInventario.Web.Controllers
 
             if (resultado)
             {
-                await _inventarioHub.Clients.All.SendAsync(
-                    "InventarioActualizado",
-                    new
+                await NotificarCambioAsync(
+                        new
                     {
                         tipo = "ArticuloActualizado",
                         mensaje = $"Se actualizó el artículo {articulo.Codigo}: {articulo.Descripcion}.",
@@ -273,8 +274,7 @@ namespace SistemaInventario.Web.Controllers
 
                 if (resultado)
                 {
-                    await _inventarioHub.Clients.All.SendAsync(
-                        "InventarioActualizado",
+                    await NotificarCambioAsync(
                         new
                         {
                             tipo = "ArticuloEliminado",
@@ -292,6 +292,20 @@ namespace SistemaInventario.Web.Controllers
             }
 
             return RedirectToAction("Index");
+        }
+
+        private async Task NotificarCambioAsync(object evento)
+        {
+            try
+            {
+                await _inventarioHub.Clients.All.SendAsync("InventarioActualizado", evento);
+            }
+            catch (Exception ex)
+            {
+                // La persistencia ya terminó; una falla de notificación no debe
+                // reportar falsamente que el alta, edición o eliminación falló.
+                _logger.LogWarning(ex, "No se pudo emitir la notificación de cambio de artículo.");
+            }
         }
 
         private void CargarCatalogos()
