@@ -1,6 +1,6 @@
 (() => {
     if (!window.signalR) {
-        console.warn("No se pudo cargar el cliente de SignalR.");
+        console.error("SignalR no está disponible. Verifica la carga de signalr.min.js en _Layout.cshtml.");
         return;
     }
 
@@ -11,6 +11,7 @@
     const connection = new signalR.HubConnectionBuilder()
         .withUrl("/hubs/inventario")
         .withAutomaticReconnect()
+        .configureLogging(signalR.LogLevel.Information)
         .build();
 
     connection.on("InventarioActualizado", (evento) => {
@@ -28,19 +29,19 @@
         }
     });
 
+    connection.onreconnecting((error) => console.warn("SignalR reconectando:", error));
+    connection.onreconnected((connectionId) => console.info("SignalR reconectado:", connectionId));
+    connection.onclose((error) => console.error("SignalR desconectado:", error));
+
     const iniciarConexion = async () => {
         try {
             await connection.start();
-            console.info("Conexión de notificaciones de inventario establecida.");
+            console.info("SignalR conectado correctamente a /hubs/inventario.");
         } catch (error) {
-            console.error("No fue posible conectar con las notificaciones de inventario:", error);
+            console.error("No fue posible conectar con /hubs/inventario:", error);
             window.setTimeout(iniciarConexion, 5000);
         }
     };
-
-    connection.onclose(() => {
-        window.setTimeout(iniciarConexion, 5000);
-    });
 
     iniciarConexion();
 })();
